@@ -1,0 +1,17 @@
+[
+  {
+    "media_id": "COLE_AQUI_O_ID_DO_POST_1",
+    "palavras": ["eu quero", "quero"],
+    "mensagem": "Oi! Aqui está o link do produto 👉 https://seusite.com/produto-1"
+  },
+  {
+    "media_id": "COLE_AQUI_O_ID_DO_POST_2",
+    "palavras": ["link", "eu quero"],
+    "mensagem": "Oi! Segue o link 👉 https://seusite.com/produto-2"
+  },
+  {
+    "media_id": "*",
+    "palavras": ["catalogo", "catálogo"],
+    "mensagem": "Nosso catálogo completo: https://seusite.com/catalogo"
+  }
+]
