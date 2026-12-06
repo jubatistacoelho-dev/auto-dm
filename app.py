@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import json
 import os
+import random
 import re
 import unicodedata
 
@@ -71,6 +72,26 @@ def enviar_dm(comment_id, mensagem):
         timeout=15,
     )
     print("Envio DM:", resp.status_code, resp.text)
+    return resp.ok
+
+
+def responder_publico(comment_id):
+    """Responde publicamente ao comentário. Texto em resposta_publica.txt
+    (uma frase por linha; havendo várias, o robô escolhe uma ao acaso)."""
+    caminho = os.path.join(os.path.dirname(__file__), "resposta_publica.txt")
+    if not os.path.exists(caminho):
+        return
+    with open(caminho, encoding="utf-8") as f:
+        frases = [linha.strip() for linha in f if linha.strip()]
+    if not frases:
+        return
+    resp = requests.post(
+        f"https://{API_HOST}/{API_VERSION}/{comment_id}/replies",
+        headers={"Authorization": f"Bearer {ACCESS_TOKEN}"},
+        json={"message": random.choice(frases)},
+        timeout=15,
+    )
+    print("Resposta pública:", resp.status_code, resp.text)
 
 
 def assinatura_valida(corpo, assinatura):
@@ -127,7 +148,8 @@ def receber():
             mensagem = achar_mensagem(media_id, texto)
             if mensagem:
                 respondidos.add(comment_id)
-                enviar_dm(comment_id, mensagem)
+                if enviar_dm(comment_id, mensagem):
+                    responder_publico(comment_id)
             else:
                 print(f"Ignorado: nenhuma palavra-chave no comentário {texto!r}")
 
@@ -168,6 +190,27 @@ def assinar():
         timeout=15,
     )
     return resp.text, resp.status_code
+
+
+@app.get("/midias")
+def midias():
+    """Abra /midias?chave=SEU_VERIFY_TOKEN para ver o número (ID) de cada post."""
+    if not VERIFY_TOKEN or request.args.get("chave") != VERIFY_TOKEN:
+        return "Não autorizado", 403
+    resp = requests.get(
+        f"https://{API_HOST}/{API_VERSION}/{IG_ID}/media",
+        headers={"Authorization": f"Bearer {ACCESS_TOKEN}"},
+        params={"fields": "id,caption,permalink,timestamp", "limit": 25},
+        timeout=15,
+    )
+    if resp.status_code != 200:
+        return resp.text, resp.status_code
+    linhas = []
+    for m in resp.json().get("data", []):
+        legenda = (m.get("caption") or "").replace("\n", " ")[:50]
+        linhas.append(f"{m['id']} | {m.get('timestamp', '')[:10]} | {legenda} | {m.get('permalink', '')}")
+    texto = "\n".join(linhas) or "Nenhum post encontrado."
+    return texto, 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
 if __name__ == "__main__":
