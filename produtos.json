@@ -2,6 +2,11 @@
   {
     "media_id": "*",
     "palavras": ["cor"],
-    "arquivo": "mensagem.txt"
+    "arquivo": "mensagem1.txt"
+  },
+  {
+    "media_id": "*",
+    "palavras": ["colorido"],
+    "arquivo": "mensagem2.txt"
   }
 ]
