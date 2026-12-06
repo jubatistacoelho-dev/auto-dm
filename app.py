@@ -98,7 +98,9 @@ def verificar():
 
 @app.post("/webhook")
 def receber():
+    print("WEBHOOK CHEGOU:", request.get_data()[:600])
     if not assinatura_valida(request.get_data(), request.headers.get("X-Hub-Signature-256")):
+        print("ERRO: assinatura inválida. Confira o APP_SECRET no Render.")
         return "Assinatura inválida", 403
 
     dados = request.get_json(silent=True) or {}
@@ -113,16 +115,21 @@ def receber():
             autor = v.get("from", {}).get("id")
 
             if not comment_id or comment_id in respondidos:
+                print("Ignorado: comentário repetido ou sem ID")
                 continue
             if autor == entrada.get("id") or autor == IG_ID:
-                continue  # ignora comentários da sua própria conta
+                print("Ignorado: comentário da própria conta do post")
+                continue
             if v.get("parent_id"):
-                continue  # ignora respostas dentro de comentários
+                print("Ignorado: é resposta dentro de outro comentário")
+                continue
 
             mensagem = achar_mensagem(media_id, texto)
             if mensagem:
                 respondidos.add(comment_id)
                 enviar_dm(comment_id, mensagem)
+            else:
+                print(f"Ignorado: nenhuma palavra-chave no comentário {texto!r}")
 
     return "ok", 200
 
