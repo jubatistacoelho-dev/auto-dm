@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import unicodedata
 
 import requests
@@ -42,9 +43,23 @@ def achar_mensagem(media_id, comentario):
         if p["media_id"] not in ("*", media_id):
             continue
         for palavra in p["palavras"]:
-            if normalizar(palavra) in texto:
-                return p["mensagem"]
+            if re.search(r"\b" + re.escape(normalizar(palavra)) + r"\b", texto):
+                return montar_mensagem(p)
     return None
+
+
+def montar_mensagem(p):
+    """Usa o arquivo de texto (se houver) ou o campo 'mensagem'."""
+    if "arquivo" in p:
+        caminho = os.path.join(os.path.dirname(__file__), p["arquivo"])
+        with open(caminho, encoding="utf-8") as f:
+            texto = f.read().strip()
+    else:
+        texto = p["mensagem"]
+    tamanho = len(texto.encode("utf-8"))
+    if tamanho > 1000:
+        print(f"AVISO: a mensagem tem {tamanho} bytes e o limite é 1000. O envio pode falhar.")
+    return texto
 
 
 def enviar_dm(comment_id, mensagem):
